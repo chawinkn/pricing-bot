@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFC72C">
+  <title>Can you price better than the engine?</title>
+  <meta name="description" content="Sell 80 seats in 100 days, against a pricing engine that doesn't know the customers either. A browser game with simulated customers.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://chawinkn.com/pricing-bot/">
+  <meta property="og:title" content="Can you price better than the engine?">
+  <meta property="og:description" content="Sell 80 seats in 100 days, against a pricing engine that doesn't know the customers either. A browser game with simulated customers.">
+  <meta property="og:image" content="https://chawinkn.com/pricing-bot/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The game board during a season: a map of 80 seats, the seats left, the money, and the price control.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <div class="board" id="board">
+      <div id="start">
+        <div class="intro">
+          <h1>Can you price better than the engine?</h1>
+          <p>Sell 80 seats in 100 days. Whoever earns more money wins.</p>
+          <p>The days run by themselves, about 35 seconds in total. Move the price at any time. A high price sells slowly, and a low price sells out early. Empty seats earn nothing.</p>
+          <p>Nobody tells you what customers will pay. The engine doesn't know either. You both face the same customers, in separate copies of the market, so you don't take customers from each other.</p>
+        </div>
+        <div class="start-side">
+          <div id="start-price">
+            <div class="price" id="price">
+              <div class="price-line">
+                <label for="price-slider">Your price</label>
+                <span class="price-value" id="price-value" aria-hidden="true">$60</span>
+              </div>
+              <div class="steps">
+                <button type="button" data-step="-5" aria-label="−5 dollars">−5</button>
+                <button type="button" data-step="-1" aria-label="−1 dollar">−1</button>
+                <button type="button" data-step="1" aria-label="+1 dollar">+1</button>
+                <button type="button" data-step="5" aria-label="+5 dollars">+5</button>
+              </div>
+              <input type="range" id="price-slider" min="1" max="150" value="60" aria-valuetext="$60">
+            </div>
+          </div>
+          <button type="button" class="main-button" id="start-button" disabled>Start season 1</button>
+        </div>
+      </div>
+
+      <div id="running" hidden>
+        <div class="status">
+          <div class="gates">
+            <div class="seasons">
+              <span id="season-label">Season</span>
+              <ol aria-labelledby="season-label">
+                <li>1</li>
+                <li>2</li>
+                <li>3</li>
+              </ol>
+            </div>
+            <p id="market-name"></p>
+          </div>
+          <dl class="numbers">
+            <div><dt>Day</dt><dd><span id="day"></span> <small>of 100</small></dd></div>
+            <div><dt>Seats left</dt><dd id="seats-left"></dd></div>
+            <div><dt>Money</dt><dd id="money"></dd></div>
+          </dl>
+        </div>
+        <div class="columns">
+          <div class="cabin">
+            <div class="seats" id="seats" aria-hidden="true"></div>
+            <div class="recent">
+              <p>Seats sold per day, last 10 days</p>
+              <ol class="bars" id="bars" aria-label="Seats sold per day, last 10 days, newest day last"></ol>
+              <p class="pace" id="pace"></p>
+            </div>
+          </div>
+          <div class="cockpit">
+            <div id="running-price"></div>
+            <div class="controls">
+              <button type="button" class="main-button" id="pause">Pause</button>
+              <div class="speeds" role="group" aria-label="Speed">
+                <button type="button" data-speed="1" aria-pressed="true">Speed 1×</button>
+                <button type="button" data-speed="3" aria-pressed="false">Speed 3×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="result" hidden></div>
+    </div>
+
+    <section>
+      <h2>How the engine works</h2>
+      <ol>
+        <li><strong>Remember.</strong> It writes down each day's price and sales, until only a few seats are left.</li>
+        <li><strong>Guess.</strong> From those sales, it estimates how many seats would sell at each price from $1 to $150. It updates the estimate every day in season 1, and later once per season. From season 2 on, it also varies the estimate a little at random, so that it keeps learning.</li>
+        <li><strong>Choose.</strong> Every day, it sets the price that would earn the most until day 100, according to its estimate and the seats it has left.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>What this shows, and what it doesn't</h2>
+      <ul>
+        <li>The customers are simulated. A program decides how many come each day and what each one would pay. Neither you nor the engine sees those numbers.</li>
+        <li>Beating the engine, or losing to it, doesn't prove anything about profit in a real market.</li>
+        <li>The engine is a Python program. It played these 60 markets before you, and this page replays its prices. The markets come from one random seed, in order, and none were left out.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Made by Chawin Chaisongkram
+      <a href="https://chawinkn.com/">chawinkn.com</a>
+      <a href="https://github.com/chawinkn">GitHub</a>
+      <a href="https://www.linkedin.com/in/chawinkn">LinkedIn</a>
+    </p>
+  </footer>
+
+  <p class="visually-hidden" id="announcer" aria-live="polite"></p>
+
+  <template id="result-template">
+    <div class="headline"><h1 id="headline" tabindex="-1"></h1></div>
+    <div class="result-body">
+      <ul class="sellers">
+        <li>
+          <span class="name"><span class="key you" aria-hidden="true"></span>You</span>
+          <strong data-slot="you-money"></strong>
+          <span class="detail" data-slot="you-detail"></span>
+        </li>
+        <li>
+          <span class="name"><span class="key engine" aria-hidden="true"></span>Engine</span>
+          <strong data-slot="engine-money"></strong>
+          <span class="detail" data-slot="engine-detail"></span>
+        </li>
+        <li>
+          <span class="name">Best single price</span>
+          <strong data-slot="best-money"></strong>
+          <span class="detail" data-slot="best-detail"></span>
+        </li>
+      </ul>
+      <figure class="chart">
+        <ul class="legend">
+          <li><span class="key you" aria-hidden="true"></span>You</li>
+          <li><span class="key engine" aria-hidden="true"></span>Engine</li>
+        </ul>
+        <p class="readout" aria-hidden="true"></p>
+        <div class="plot" tabindex="0" role="slider" aria-label="Day on the price chart"
+          aria-valuemin="1" aria-valuemax="100"></div>
+        <details>
+          <summary>Prices for every tenth day</summary>
+          <table class="days">
+            <thead><tr><th scope="col">Day</th><th scope="col">You</th><th scope="col">Engine</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </figure>
+      <div data-slot="next"></div>
+    </div>
+  </template>
+
+  <template id="next-template">
+    <div class="next">
+      <p>The next season has new customers of the same kind. You can now use the engine's prices as a hint. It never sees yours. Set your first price, then start.</p>
+      <div data-slot="price"></div>
+      <button type="button" class="main-button" data-action="next-season"></button>
+    </div>
+  </template>
+
+  <template id="totals-template">
+    <div class="totals">
+      <table aria-labelledby="headline">
+        <thead>
+          <tr>
+            <th scope="col">Season</th>
+            <th scope="col"><span class="key you" aria-hidden="true"></span>You</th>
+            <th scope="col"><span class="key engine" aria-hidden="true"></span>Engine</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="hindsight">
+        <span class="name">Best single price</span>
+        <strong data-slot="total-best-money"></strong>
+        <span class="detail" data-slot="total-best-detail"></span>
+      </p>
+      <button type="button" class="main-button" data-action="new-market">Play a new market</button>
+    </div>
+    <h2 class="last-season">Season 3</h2>
+  </template>
+</body>
+</html>

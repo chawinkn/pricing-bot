@@ -1,0 +1,315 @@
+/* An airport sign: a yellow board, black type, square shapes. See DESIGN.md. */
+:root {
+  --yellow: #ffc72c;
+  --ink: #111111;
+  --paper: #ffffff;
+  --soft-ink: #4a4a4a;
+  --rule: #d9d9d9;
+  --you: #c2410c;
+  --engine: #1d5fd1;
+  color-scheme: light;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.375;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  /* The page is shorter during a season. Keep the scrollbar's room, so that the board stays put. */
+  scrollbar-gutter: stable;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 8px; touch-action: manipulation; }
+main, footer { max-width: 1040px; margin: 0 auto; }
+::selection { background: var(--ink); color: var(--yellow); }
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; }
+h1, h2 { line-height: 1.1; text-wrap: balance; }
+h1 { font-size: 1.875rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.375rem; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Buttons */
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.main-button, [aria-pressed="true"] { color: var(--yellow); background: var(--ink); }
+/* Only with a pointer that can hover: on a touchscreen, the hover shade would stay after a tap. */
+@media (hover: hover) {
+  button:hover { background: rgb(17 17 17 / 0.1); }
+  .main-button:hover, [aria-pressed="true"]:hover { background: #333333; }
+}
+button:active { background: rgb(17 17 17 / 0.2); }
+.main-button:active, [aria-pressed="true"]:active { background: #000000; }
+.main-button { min-height: 52px; padding: 0 24px; font-size: 1.125rem; }
+button:disabled { opacity: 0.6; cursor: wait; }
+
+/* Board */
+.board { background: var(--yellow); border-radius: 4px; padding: 12px; }
+.board.plain { background: var(--paper); padding: 0; }
+.board.settling { pointer-events: none; }
+
+#start { display: grid; gap: 12px; }
+.intro { display: grid; gap: 8px; }
+.intro h1 { margin-bottom: 4px; }
+.start-side { display: grid; gap: 12px; align-content: end; }
+.start-side .price { border-top: 2px solid var(--ink); padding-top: 8px; }
+
+/* Price */
+.price { display: grid; gap: 4px; }
+.price-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.price-value { font-size: 3.5rem; line-height: 1; font-weight: bold; font-variant-numeric: tabular-nums; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.steps button { font-size: 1.125rem; }
+
+input[type="range"] {
+  --thumb: 28px;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+/* The track is thick up to the thumb and thin after it. */
+input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--thumb);
+  background:
+    linear-gradient(var(--ink) 0 0) left center / calc(var(--filled, 0) * (100% - var(--thumb)) + var(--thumb) / 2) 8px no-repeat,
+    linear-gradient(var(--ink) 0 0) center / 100% 2px no-repeat;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--ink);
+  border: 0;
+  border-radius: 4px;
+}
+input[type="range"]::-moz-range-track { height: 2px; background: var(--ink); }
+input[type="range"]::-moz-range-progress { height: 8px; background: var(--ink); }
+input[type="range"]::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--ink);
+  border: 0;
+  border-radius: 4px;
+}
+
+/* A season */
+#running, .status, .columns, .cabin, .cockpit { display: grid; gap: 8px; align-content: start; }
+
+.gates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.seasons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 7px; }
+.gates ol { display: flex; gap: 4px; padding: 0; list-style: none; }
+/* Signs, not buttons: small, with sharp corners, after their name. */
+.gates li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  font-weight: bold;
+  color: var(--yellow);
+  background: var(--ink);
+}
+.gates li[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -7px;
+  height: 4px;
+  background: var(--ink);
+}
+.gates p { font-weight: bold; font-variant-numeric: tabular-nums; }
+
+/* Each number is as wide as its text, so large text moves to the next line instead of being cut. */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  border-block: 2px solid var(--ink);
+  padding-block: 4px;
+}
+.numbers > div { min-width: 5rem; }
+.numbers > div:first-child { min-width: 6.25rem; }
+.numbers dd { font-size: 1.75rem; line-height: 1.15; font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numbers small { font-size: 1rem; font-weight: normal; }
+
+/* 4 rows of 20, filled column by column from the front, with an aisle in the middle. */
+.seats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-columns: 1fr;
+  gap: 3px;
+}
+.seats span { aspect-ratio: 1; border: 1.5px solid var(--ink); border-radius: 2px; }
+.seats span:nth-child(4n + 3) { margin-top: 8px; }
+.seats .sold { background: var(--ink); }
+
+.recent { display: grid; gap: 4px; }
+.bars {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  border-bottom: 2px solid var(--ink);
+}
+/* The number of the day sits on top of its bar. */
+.bars li {
+  --bar: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: calc(var(--bar) + 1.25rem);
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.bars li::after {
+  content: "";
+  width: 100%;
+  height: calc(var(--height, 0) * var(--bar));
+  background: var(--ink);
+}
+.pace { min-height: 2.75em; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls > .main-button { flex: 1 0 auto; min-height: 44px; padding: 0 8px; font-size: 1rem; }
+.speeds { display: flex; gap: 4px; }
+.speeds button { padding: 0 8px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seats span { transition: background-color 100ms ease-out; }
+}
+
+/* Result */
+.headline { background: var(--yellow); border-radius: 4px; padding: 20px 16px; }
+.headline h1 { font-variant-numeric: tabular-nums; }
+.result-body { display: grid; gap: 24px; padding: 8px 8px 0; }
+.sellers { display: grid; padding: 0; list-style: none; }
+.sellers li, .hindsight {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 12px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.name { font-weight: bold; }
+.sellers strong, .hindsight strong { font-size: 1.75rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.detail { grid-column: 1 / -1; color: var(--soft-ink); }
+
+.key { display: inline-block; width: 16px; height: 4px; margin-right: 8px; vertical-align: middle; }
+.key.you { background: var(--you); }
+.key.engine { background: var(--engine); }
+
+.chart { display: grid; gap: 8px; min-width: 0; }
+.legend { display: flex; gap: 24px; padding: 0; list-style: none; }
+.readout { min-height: 2.75em; color: var(--soft-ink); font-variant-numeric: tabular-nums; }
+.plot { height: 260px; font-size: 1rem; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+.plot:focus-visible { outline-offset: 0; }
+.plot svg { display: block; }
+.plot text { fill: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.plot .y-label { text-anchor: end; dominant-baseline: central; fill: var(--soft-ink); }
+.plot .x-label { text-anchor: middle; fill: var(--soft-ink); }
+.plot .end-label {
+  dominant-baseline: central;
+  font-weight: bold;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.grid { stroke: var(--rule); stroke-width: 1; }
+.line { fill: none; stroke-width: 2; }
+/* Wider than the engine's line on top of it, so both show where the prices are the same. */
+.line.you { stroke: var(--you); stroke-width: 4; }
+.line.engine { stroke: var(--engine); }
+.dot.you { fill: var(--you); }
+.dot.engine { fill: var(--engine); }
+.cursor { stroke: var(--ink); stroke-width: 1; visibility: hidden; }
+.reading .cursor { visibility: visible; }
+
+summary { min-height: 44px; align-content: center; font-weight: bold; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--rule); }
+th:first-child { text-align: left; }
+
+.next { display: grid; gap: 12px; justify-items: start; }
+/* As on the start screen, the button is as wide as the price control above it. */
+.next [data-slot="price"], .next .main-button { justify-self: stretch; max-width: 26rem; }
+.totals { display: grid; gap: 12px; container-type: inline-size; }
+.last-season { margin-top: 16px; padding-top: 24px; border-top: 2px solid var(--ink); }
+.totals tbody tr:last-child > * { font-weight: bold; border-bottom: 2px solid var(--ink); }
+/* With large text on a phone, three columns don't fit, so the season gets its own line. */
+@container (max-width: 18rem) {
+  .totals tr { display: flex; flex-wrap: wrap; }
+  .totals tr > * { flex: 1 0 auto; }
+  .totals tr > :first-child { flex-basis: 100%; }
+}
+
+/* Text below the board */
+section, footer { padding: 24px 8px 0; }
+section h2 { margin-bottom: 12px; }
+section ol, section ul { max-width: 68ch; padding-left: 20px; }
+section li + li { margin-top: 8px; }
+footer { padding-block: 0 8px; margin-top: 32px; border-top: 1px solid var(--rule); }
+footer p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; padding-top: 8px; }
+footer a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--ink); }
+
+@media (min-width: 800px) {
+  body { padding: 16px; }
+  .board { padding: 32px; }
+  .board.plain { padding: 0; }
+  #start { grid-template-columns: 1.3fr 1fr; gap: 48px; }
+  .intro { gap: 16px; align-content: start; font-size: 1.125rem; }
+  .intro h1 { font-size: 3.5rem; letter-spacing: -0.02em; }
+  .start-side { align-content: center; gap: 24px; }
+  .start-side .price { border-top: 0; padding-top: 0; }
+  #running { gap: 24px; }
+  .status { grid-template-columns: 1.4fr minmax(max-content, 1fr); gap: 48px; }
+  /* The squares start where the numbers start, and the market name ends where they end. */
+  .gates { flex-direction: column; align-items: flex-start; align-self: stretch; gap: 0; }
+  .gates li { min-width: 2.5rem; min-height: 2.5rem; font-size: 1.5rem; }
+  .numbers { padding-block: 8px; }
+  .numbers dd { font-size: 2.25rem; }
+  .columns { grid-template-columns: 1.4fr 1fr; gap: 48px; }
+  .cabin { gap: 32px; }
+  .seats { gap: 6px; }
+  .seats span { border-width: 2px; }
+  .seats span:nth-child(4n + 3) { margin-top: 16px; }
+  .bars li { --bar: 80px; }
+  .cockpit { gap: 24px; align-content: space-between; }
+  .pace { min-height: 0; }
+  .price-value { font-size: 5rem; }
+  .headline { padding: 32px; }
+  .headline h1 { font-size: 2.5rem; }
+  .sellers { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .sellers li { grid-template-columns: 1fr; align-content: start; }
+  .result-body { padding-inline: 32px; }
+  .totals .main-button { justify-self: start; }
+  main { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .board { grid-column: 1 / -1; }
+  section, footer { padding-inline: 32px; }
+}
